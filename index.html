@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umrah Quest</title>
+<meta name="claude:search" content="An interactive learning game that walks a pilgrim through Umrah step by step, from leaving home to returning. Players pack for ihram, cross the miqat, recite the talbiyah, walk seven circuits of tawaf around the Kaaba, run sa'i between Safa and Marwah, and finish with a certificate. Ten illustrated stages with duas in Arabic, transliteration and meaning, quizzes and simulations, in a white marble and sand palette.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Outfit:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#121310);--ink:light-dark(#17181b,#eeebe3);--mute:light-dark(#5d5a52,#a9a497);--sand:light-dark(#ece1c8,#2a2620);--card:light-dark(#ffffff,#1c1d19);--line:light-dark(#ddd3bd,#3a362d);--gold:light-dark(#9a6b12,#e0b65a);--kiswa:#141518;--sky:light-dark(#cfe5ee,#18242b);--ok:light-dark(#1d7a4c,#5fd19a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.pri{background:var(--kiswa);color:#fff;border-color:var(--kiswa);font-weight:700}
+:root[data-theme=dark] button.pri{background:var(--gold);color:#17181b;border-color:var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{background:var(--gold);color:#17181b;border-color:var(--gold)}}
+.ar{font-family:Amiri,serif;font-size:26px;line-height:1.8;direction:rtl;text-align:right}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:12px max(16px,calc(50% - 600px));border-bottom:1px solid var(--line)}
+.top b{font-weight:800;font-size:19px;letter-spacing:-.01em}
+.top .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top small{color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+</style>
+<header class="top"><b>Umrah Quest</b><div class="r"><small id="who"></small><button id="mapBtn" hidden>Journey map</button></div></header>
+<main id="app"><p class="wrap" style="padding-top:40px">Loading the journey…</p></main>
+
+<style>
+.hero{background:var(--sky);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:end;gap:24px;padding:28px max(16px,calc(50% - 600px)) 0}
+.hero h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.02em}
+.hero p{max-width:60ch;font-size:17px}
+.hero .copy{padding-bottom:32px}
+.hero svg{width:100%;height:auto;display:block}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero .copy{padding-bottom:0}}
+.choose{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.choose input{font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;flex:1 1 200px}
+.note{font-size:14px;color:var(--mute)}
+.route{padding:28px 0 48px}
+.route h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:6px}
+.nodes{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.nodes li button{width:100%;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:14px;border-radius:16px;height:100%}
+.nodes .n{grid-row:span 3;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--sand)}
+.nodes .done .n{background:var(--kiswa);color:#fff}
+.nodes .t{font-weight:700}
+.nodes .p{font-size:14px;color:var(--mute)}
+.nodes .s{color:var(--gold);font-size:15px;letter-spacing:2px}
+.nodes button:disabled{opacity:.45;cursor:not-allowed}
+.nodes .next button{border-color:var(--gold);border-width:2.5px}
+</style>
+
+<style>
+.stage{padding:24px 0 56px}
+.crumb{color:var(--mute);font-size:14px}
+.stage h2{font-size:clamp(30px,4vw,44px);font-weight:800;margin:4px 0 14px}
+.learn{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.learn{grid-template-columns:1fr}}
+.learn ul{padding-left:20px;margin:0}
+.learn li{margin:0 0 10px}
+.differ{display:inline-block;font-size:13px;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:0 8px;margin-left:6px}
+.dua{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.dua h4{margin:0 0 4px;font-size:15px;color:var(--mute);font-weight:500}
+.dua .tr{font-style:italic}
+.dua .en{color:var(--mute);font-size:15px}
+.bar{height:8px;background:var(--sand);border-radius:99px;overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--gold)}
+.task{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;max-width:860px}
+.task h3{font-size:22px;margin-bottom:12px}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left}
+.opts .right,.chips .right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opts .wrong,.chips .wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.why{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--sand)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips button.on{border-color:var(--kiswa);border-width:2.5px;font-weight:700}
+.built{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none;counter-reset:k}
+.built li{padding:10px 14px;border-radius:12px;background:var(--sand);counter-increment:k}
+.built li::before{content:counter(k) ". ";font-weight:800}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.sim svg{width:100%;height:auto;display:block;max-width:520px;margin:0 auto}
+.count{font-size:30px;font-weight:800;text-align:center;margin:6px 0}
+.res{text-align:center;padding:30px 0}
+.big{font-size:44px;color:var(--gold);letter-spacing:6px}
+.cert{max-width:720px;margin:32px auto;background:var(--card);border:3px double var(--gold);border-radius:20px;padding:36px 24px;text-align:center}
+.cert h2{font-size:clamp(30px,5vw,46px)}
+</style>
+
+<script>
+{
+const app=document.getElementById('app');
+const KEY='umrah-quest-v1';
+let S={g:null,name:'',stars:{}};
+let run=null;
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const G=(m,f)=>S.g==='f'?f:m;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const D={
+home:{h:'Leaving the house',ar:'بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ',tr:'Bismillāh, tawakkaltu ʿalallāh, wa lā ḥawla wa lā quwwata illā billāh',en:'In the name of Allah, I rely on Allah, and there is no might or power except with Allah.'},
+ride:{h:'Once seated in the car or plane',ar:'سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ',tr:'Subḥānalladhī sakhkhara lanā hādhā wa mā kunnā lahū muqrinīn, wa innā ilā Rabbinā lamunqalibūn',en:'Glory be to the One who has placed this at our service, for we could never have done it ourselves, and to our Lord we will surely return.'},
+niyyah:{h:'Intention at the Miqat',ar:'لَبَّيْكَ اللَّهُمَّ عُمْرَةً',tr:'Labbayk Allāhumma ʿumrah',en:'Here I am, O Allah, for Umrah.'},
+talbiyah:{h:'Talbiyah (repeat often until tawaf)',ar:'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ',tr:'Labbayk Allāhumma labbayk, labbayka lā sharīka laka labbayk, innal-ḥamda wan-niʿmata laka wal-mulk, lā sharīka lak',en:'Here I am, O Allah, here I am. Here I am, You have no partner, here I am. All praise, blessing and dominion are Yours. You have no partner.'},
+masjid:{h:'Entering the mosque (right foot first)',ar:'بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ',tr:'Bismillāh, waṣ-ṣalātu was-salāmu ʿalā Rasūlillāh, Allāhumma-ftaḥ lī abwāba raḥmatik',en:'In the name of Allah, and peace and blessings be on the Messenger of Allah. O Allah, open for me the doors of Your mercy.'},
+stone:{h:'Facing the Black Stone, each lap',ar:'بِسْمِ اللَّهِ، وَاللَّهُ أَكْبَرُ',tr:'Bismillāh, wallāhu akbar',en:'In the name of Allah, and Allah is the Greatest.'},
+rabbana:{h:'Between the Yemeni corner and the Black Stone',ar:'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',tr:'Rabbanā ātinā fid-dunyā ḥasanah, wa fil-ākhirati ḥasanah, wa qinā ʿadhāban-nār',en:'Our Lord, give us good in this world and good in the Hereafter, and protect us from the punishment of the Fire. (2:201)'},
+maqam:{h:'Walking to Maqam Ibrahim',ar:'وَاتَّخِذُوا مِنْ مَقَامِ إِبْرَاهِيمَ مُصَلًّى',tr:'Wattakhidhū min maqāmi Ibrāhīma muṣallā',en:'And take the standing place of Ibrahim as a place of prayer. (2:125)'},
+safa:{h:'Approaching Safa, first time only',ar:'إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ، أَبْدَأُ بِمَا بَدَأَ اللَّهُ بِهِ',tr:'Innaṣ-Ṣafā wal-Marwata min shaʿā’irillāh. Abda’u bimā bada’allāhu bih',en:'Indeed Safa and Marwah are among the symbols of Allah (2:158). I begin with what Allah began with.'},
+hill:{h:'On Safa and Marwah, facing the Kaaba (3 times, with your own dua between)',ar:'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ، أَنْجَزَ وَعْدَهُ، وَنَصَرَ عَبْدَهُ، وَهَزَمَ الْأَحْزَابَ وَحْدَهُ',tr:'Allāhu akbar ×3. Lā ilāha illallāhu waḥdahū lā sharīka lah, lahul-mulku wa lahul-ḥamd, wa huwa ʿalā kulli shay’in qadīr. Lā ilāha illallāhu waḥdah, anjaza waʿdah, wa naṣara ʿabdah, wa hazamal-aḥzāba waḥdah',en:'Allah is the Greatest. None has the right to be worshipped but Allah alone, without partner; His is the dominion and the praise and He has power over all things. He fulfilled His promise, aided His servant and defeated the confederates alone.'},
+leave:{h:'Leaving the mosque (left foot first)',ar:'اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ',tr:'Allāhumma innī as’aluka min faḍlik',en:'O Allah, I ask You from Your bounty.'},
+back:{h:'Returning home (add to the travel dua)',ar:'آيِبُونَ تَائِبُونَ عَابِدُونَ لِرَبِّنَا حَامِدُونَ',tr:'Āyibūna tā’ibūna ʿābidūna li-Rabbinā ḥāmidūn',en:'We return, repenting, worshipping and praising our Lord.'}
+};
+
+function stages(){return [
+{t:'Preparing at home',p:'Your house',learn:[
+'Correct your intention: this journey is for Allah alone, not for photos or status.',
+'Repent, settle debts, return anything owed and ask family and friends to forgive you.',
+'Sort documents early: passport, Umrah visa and bookings (the Nusuk app handles permits, including the Rawdah visit in Madinah).',
+G('Pack two plain white unstitched sheets (izar and rida’) and sandals that leave the ankle bone and top of the foot uncovered.','Pack loose, modest everyday clothes in any colour. There is no special ihram garment for women.'),
+'Pack unscented soap, shampoo and deodorant. Perfume is forbidden once you are in ihram.',
+G('Learn the rites before you go. This game is a start; a local teacher fills in the rest.',['Learn the rites before you go. Travelling without a mahram: Saudi rules allow it for women over 18, but scholars differ on it in fiqh, so ask your own teacher.',1]),
+'Pray two rak‘ah before leaving if you can, then say the dua for leaving home.'],
+duas:['home','ride'],
+tasks:[
+{type:'pick',q:'Pack your Umrah bag. Select everything that belongs in it.',items:[
+['Passport and visa',1,'You cannot travel without them.'],
+G(['Two white unstitched ihram sheets',1,'This is what a man wears in ihram.'],['Loose, modest everyday clothes',1,'Women enter ihram in their normal modest clothing.']),
+['Unscented soap and deodorant',1,'Scent is forbidden in ihram, so unscented products keep you clean safely.'],
+['Strongly perfumed body spray to use in ihram',0,'Using perfume after entering ihram is forbidden and requires a penalty.'],
+G(['Fitted, stitched trousers to wear in ihram',0,'Men may not wear clothing tailored to the body shape while in ihram.'],['Gloves to wear in ihram',0,'A woman in ihram may not wear gloves.']),
+G(['A cap to wear in ihram',0,'A man in ihram must keep his head uncovered.'],['A niqab to wear in ihram',0,'A woman in ihram does not wear a niqab. She may lower cloth in front of her face around non-mahram men.']),
+['Comfortable sandals',1,'You will walk many kilometres.'],
+['A small bottle for Zamzam',1,'Useful for drinking during the day.']]},
+{type:'quiz',q:'You step out of the front door. What do you say?',o:['Bismillāh, tawakkaltu ʿalallāh, wa lā ḥawla wa lā quwwata illā billāh','Labbayk Allāhumma ʿumrah','Rabbanā ātinā fid-dunyā ḥasanah'],a:0,why:'This is the Sunnah dua for leaving home. The talbiyah only starts once you are in ihram.'}
+]},
+{t:'The journey and the Miqat',p:'Airport and plane',learn:[
+'The Miqat is a boundary you must not cross towards Makkah without being in ihram.',
+'Flying from the UK to Jeddah, the plane crosses the Miqat before it lands. For you, Jeddah is inside the boundary and is not your Miqat (the majority view).',
+'So prepare before you board: ghusl, trim your nails, remove underarm and pubic hair, and '+G('put perfume on your body only, never on the ihram sheets.','avoid any perfume.'),
+'Change into ihram clothing at home, at the airport or on the plane. Wearing the clothes is not yet ihram.',
+'When the crew announces the Miqat, make your intention and begin the talbiyah. Ihram starts at that moment.',
+'If you fly to Madinah first, your Miqat is Dhul Hulayfah (Abyar ‘Ali) when you later travel to Makkah.',
+['If you cross the Miqat without ihram, go back to it. If you can’t, most scholars say a penalty sacrifice (dam) is due.',1]],
+duas:['ride'],
+tasks:[
+{type:'quiz',q:'You are flying London to Jeddah. Where do you enter ihram?',o:['At Jeddah airport after landing','In the air, before the plane crosses the Miqat','At your hotel in Makkah'],a:1,why:'For travellers from the UK, the Miqat is crossed in the air, so ihram starts on the plane.'},
+{type:'order',q:'Put the preparation in the right order.',items:['Ghusl, trim nails, remove unwanted hair','Put on ihram clothing',G('Wait for the Miqat announcement on the plane','Wait for the Miqat announcement on the plane'),'Make the niyyah and begin the talbiyah']}
+]},
+{t:'Entering ihram',p:'The Miqat',learn:[
+['If it is not a disliked time, many scholars recommend praying two rak‘ah before ihram. Others say ihram has no prayer of its own and you enter it after any fard prayer.',1],
+'Make the intention in your heart and say: Labbayk Allāhumma ʿumrah.',
+['If you fear illness may stop you, you may add a condition: Allāhumma maḥillī ḥaythu ḥabastanī (O Allah, I leave ihram wherever You stop me).',1],
+G('Men say the talbiyah aloud, again and again.','Women say the talbiyah quietly, loud enough to hear themselves.'),
+'Forbidden in ihram: cutting hair or nails, perfume, intimacy, a marriage contract, hunting, and arguing or sinning. '+G('Men also may not cover the head or wear stitched, fitted clothes.','Women also may not wear the niqab or gloves.'),
+'Allowed: showering with unscented soap, changing your ihram clothes, a watch, glasses, a belt, an umbrella, and gentle scratching.'],
+duas:['niyyah','talbiyah'],
+tasks:[
+{type:'order',q:'Build the talbiyah phrase by phrase.',items:['Labbayk Allāhumma labbayk','Labbayka lā sharīka laka labbayk','Innal-ḥamda wan-niʿmata laka wal-mulk','Lā sharīka lak']},
+{type:'pick',q:'You are now in ihram. Select everything that is FORBIDDEN.',items:[
+['Clipping a broken nail',0,'A broken nail that hurts may be removed. Only trimming nails on purpose is forbidden.'],
+['Trimming your nails neatly',1,'Cutting nails is forbidden in ihram.'],
+['Using scented hand wash',1,'Scented products count as perfume.'],
+['Showering with unscented soap',0,'Washing is allowed.'],
+G(['Covering your head with a towel',1,'A man may not cover his head in ihram.'],['Wearing a niqab',1,'The niqab is forbidden for a woman in ihram.']),
+['Wearing a watch and glasses',0,'These are allowed.'],
+['Arguing with a fellow passenger',1,'Allah says there is to be no obscenity, sin or dispute during the pilgrimage (2:197).'],
+['Holding an umbrella for shade',0,'Shade is allowed.']]}
+]},
+{t:'Arriving in Makkah',p:'Hotel and Masjid al-Haram',learn:[
+'Keep saying the talbiyah on the road to Makkah.',
+'Check in, rest if you need to and make wudu. Wudu is required for tawaf (the majority view).',
+G('','A woman whose period starts stays in ihram and waits until she is pure, then does tawaf. She can do everything else in the meantime.'),
+'Enter Masjid al-Haram with your right foot and say the dua for entering the mosque.',
+'When you first see the Kaaba, raise your hands and make sincere dua.',
+'Stop the talbiyah when you begin the tawaf.'].filter(Boolean),
+duas:['masjid','leave'],
+tasks:[
+{type:'quiz',q:'Which foot do you enter the mosque with?',o:['Left','Right','It does not matter'],a:1,why:'The Sunnah is to enter a mosque with the right foot and leave with the left.'},
+{type:'quiz',q:'When do you stop saying the talbiyah?',o:['When you land in Jeddah','When you begin the tawaf','After sa‘i'],a:1,why:'For Umrah, the talbiyah continues until you start the tawaf.'}
+]},
+{t:'Tawaf',p:'Around the Kaaba',learn:[
+'Seven circuits, walking anticlockwise with the Kaaba on your left.',
+'Start and end each circuit at the Black Stone corner, marked by a green light on the wall.',
+G('Men uncover the right shoulder (idtiba‘) for this whole tawaf, and walk briskly with short steps (ramal) in the first three circuits if they can.','Women walk at a normal pace and stay fully covered. There is no idtiba‘ or ramal for women.'),
+'Each time you reach the Black Stone, face it, raise your right hand towards it and say “Bismillāh, Allāhu akbar”. Kiss or touch it only if you can do so without pushing anyone.',
+'Touch the Yemeni corner with your right hand if it is easy. Otherwise walk past it without pointing.',
+'There is no fixed dua for each circuit. Make dua in any language, recite Qur’an and remember Allah.',
+'Walk outside Hijr Isma‘il, the semicircle beside the Kaaba. It is part of the Kaaba.',
+'If you are unsure of your count, go with the lower number.'],
+duas:['stone','rabbana'],
+tasks:[{type:'tawaf'}]},
+{t:'Prayer and Zamzam',p:'Maqam Ibrahim',learn:[
+G('Cover your right shoulder again. Idtiba‘ is only for the tawaf.','Move away from the circuit so you are not in the flow of people.'),
+'Walk towards Maqam Ibrahim reciting the verse below.',
+'Pray two rak‘ah behind it if there is room, or anywhere in the mosque if it is crowded. The Sunnah is to recite al-Kafirun in the first rak‘ah and al-Ikhlas in the second.',
+'Drink Zamzam, preferably facing the Qiblah, and make dua. The Prophet ﷺ said Zamzam is for whatever it is drunk for.',
+'If you can, return to the Black Stone to touch it or point to it before going to Safa (Sunnah).'],
+duas:['maqam'],
+tasks:[
+{type:'quiz',q:'Behind Maqam Ibrahim is packed and people are being pushed. What do you do?',o:['Push in, because it must be exactly behind the Maqam','Pray the two rak‘ah anywhere in the mosque','Skip the prayer'],a:1,why:'Praying behind the Maqam is Sunnah, not a condition. Harming people to get there is wrong.'},
+{type:'quiz',q:'Which surahs are Sunnah in these two rak‘ah?',o:['al-Fatihah only','al-Kafirun, then al-Ikhlas','al-Falaq, then an-Nas'],a:1,why:'The Prophet ﷺ recited al-Kafirun and al-Ikhlas.'}
+]},
+{t:'Sa‘i',p:'Safa and Marwah',learn:[
+'Sa‘i follows the steps of Hajar, who ran between the two hills searching for water for Isma‘il.',
+'Begin at Safa. As you approach it the first time only, recite the verse and “abda’u bimā bada’allāhu bih”.',
+'On Safa, face the Kaaba, raise your hands in dua (not like the takbir of prayer) and repeat the dhikr three times, making dua between each.',
+'Safa to Marwah counts as one lap; Marwah back to Safa is the second. The seventh lap ends at Marwah.',
+G('Between the two green lights, men jog.','Women walk at a normal pace the whole way, including between the green lights.'),
+'Wudu is recommended for sa‘i but not required. You may rest, and wheelchairs are available.'],
+duas:['safa','hill'],
+tasks:[{type:'sai'}]},
+{t:G('Shaving or trimming','Cutting the hair'),p:'Leaving ihram',learn:[
+G('Shaving the whole head is best: the Prophet ﷺ prayed three times for those who shave. Trimming evenly from all over the head is also valid.','Gather your hair and cut about a fingertip’s length (around 2 cm) from the ends.'),
+G(['How much must be trimmed at minimum differs between the madhabs, so trimming from the whole head is the safe choice.',1],'Have it cut by yourself, another woman or a mahram. A woman never shaves her head for Umrah.'),
+'Once this is done, every ihram restriction is lifted. Your Umrah is complete. Alhamdulillah.'],
+duas:[],
+tasks:[
+{type:'quiz',q:G('Which is best for a man?','How does a woman complete her Umrah?'),o:G(['Trim a few hairs at the front','Shave the whole head','Do nothing, sa‘i is enough']
+,['Shave the head','Cut about a fingertip’s length from the ends','Do nothing, sa‘i is enough']),a:1,why:G('Shaving the whole head is best; trimming evenly from all over is valid too.','Women only shorten the hair, by about a fingertip’s length.')},
+{type:'quiz',q:'After this step, what is your status?',o:['Still in ihram until you fly home','Out of ihram, Umrah complete','Out of ihram once Tawaf al-Wada‘ is done'],a:1,why:'Cutting the hair releases you from ihram. Umrah has four core acts: ihram, tawaf, sa‘i and cutting the hair.'}
+]},
+{t:'Days in Makkah and Madinah',p:'Between the Umrah and leaving',learn:[
+'Pray in Masjid al-Haram as much as you can. One prayer there is worth 100,000 prayers elsewhere.',
+'Extra voluntary tawaf is excellent and has no sa‘i after it.',
+['Doing repeated Umrahs from Tan‘im is something scholars differ on. Ask your teacher before you plan it.',1],
+'Visiting Madinah is not part of Umrah but it is a great Sunnah. Travel with the intention of visiting the Prophet’s Mosque ﷺ.',
+'Give salam to the Prophet ﷺ, then to Abu Bakr and ‘Umar. Book your Rawdah slot in Nusuk. Pray in Masjid Quba: a prayer there has the reward of an Umrah.',
+'Guard your tongue, be patient in crowds and never push anyone.'],
+duas:['masjid','leave'],
+tasks:[
+{type:'quiz',q:'You do an extra voluntary tawaf on day three. Do you also need to do sa‘i?',o:['Yes, every tawaf needs sa‘i','No, sa‘i is only for the Umrah (or Hajj) tawaf','Only if done at night'],a:1,why:'Voluntary tawaf stands on its own.'},
+{type:'quiz',q:'Is visiting Madinah a required part of Umrah?',o:['Yes, without it the Umrah is invalid','No, it is a separate, recommended visit','Only for men'],a:1,why:'Your Umrah is complete in Makkah. Madinah is a separate, rewarding Sunnah visit.'}
+]},
+{t:'Farewell and coming home',p:'Back to your house',learn:[
+['Before leaving Makkah, perform Tawaf al-Wada‘ as the last thing you do there. It is obligatory for Hajj; for Umrah most scholars call it recommended, while some say it is required. Do it.',1],
+G('','A woman on her period is excused from the farewell tawaf.'),
+'Recite the travel dua and add the return words below.',
+'When you arrive, the Sunnah is to pray two rak‘ah in your local mosque before going home.',
+'One Umrah to the next is expiation for what lies between them (Bukhari, Muslim). Hold on to the habits you built.'].filter(Boolean),
+duas:['ride','back'],
+tasks:[
+{type:'quiz',q:'What should be your final act in Makkah?',o:['Shopping','Tawaf al-Wada‘','Another sa‘i'],a:1,why:'The farewell tawaf should be the last thing you do before leaving.'},
+{type:'order',q:'Final test: put the four core acts of Umrah in order.',items:['Enter ihram at the Miqat with the niyyah','Tawaf: seven circuits of the Kaaba','Sa‘i: seven laps from Safa to Marwah',G('Shave or trim the head','Cut a fingertip’s length of hair')]}
+]}
+]}
+
+let ST=[];
+const who=document.getElementById('who'),mapBtn=document.getElementById('mapBtn');
+mapBtn.onclick=()=>{run=null;renderMap()};
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const total=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
+
+function header(){who.textContent=S.g?(S.name?S.name+' · ':'')+(S.g==='m'?'Brother':'Sister')+' · '+total()+'/30 ★':'';mapBtn.hidden=!S.g||!run}
+
+const heroSVG=`<svg viewBox="0 0 600 330" role="img" aria-label="The Kaaba in Masjid al-Haram with a minaret, a plane overhead and a pilgrim's path">
+<rect x="0" y="230" width="600" height="100" fill="var(--sand)"/>
+<ellipse cx="300" cy="268" rx="250" ry="44" fill="var(--bg)" stroke="var(--line)"/>
+<ellipse cx="300" cy="268" rx="190" ry="32" fill="none" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 7"/>
+<g><polygon points="240,140 360,140 360,262 240,262" fill="#141518"/><polygon points="360,140 410,124 410,236 360,262" fill="#24262b"/><polygon points="240,140 290,124 410,124 360,140" fill="#2d2f35"/>
+<rect x="240" y="166" width="120" height="13" fill="#c9a24a"/><polygon points="360,166 410,150 410,162 360,179" fill="#a8862f"/><rect x="314" y="200" width="22" height="46" fill="#c9a24a"/></g>
+<g fill="var(--bg)" stroke="var(--line)"><rect x="60" y="80" width="22" height="170"/><rect x="54" y="72" width="34" height="10"/><path d="M60 72 L71 40 L82 72Z"/><rect x="520" y="96" width="20" height="154"/><rect x="514" y="88" width="32" height="10"/><path d="M520 88 L530 58 L540 88Z"/></g>
+<text x="71" y="36" text-anchor="middle" fill="var(--gold)" font-size="16">☾</text><text x="530" y="54" text-anchor="middle" fill="var(--gold)" font-size="16">☾</text>
+<g transform="translate(440 40) rotate(-12)"><path d="M0 10 L70 6 L84 10 L70 14Z" fill="var(--ink)"/><path d="M34 8 L18 -14 L28 -14 L50 8Z M34 12 L18 34 L28 34 L50 12Z M2 10 L-6 0 L2 0 L10 10Z" fill="var(--ink)"/></g>
+<path d="M120 300 C 200 250, 400 320, 470 270" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+<g fill="#fff" stroke="var(--ink)"><circle cx="470" cy="262" r="6"/><rect x="464" y="268" width="12" height="20" rx="4"/></g>
+</svg>`;
+
+function renderMap(){
+ run=null;
+ if(!S.g){
+  app.innerHTML=`<section class="hero"><div class="copy"><h1>Your Umrah, step by step</h1><p>Ten stages take you from your front door to the Kaaba and home again. Each one teaches the rites and duas, then tests you with a challenge, including walking the tawaf and running sa‘i.</p>
+  <label for="nm" class="note">Your name, for the certificate (optional)</label>
+  <div class="choose"><input id="nm" placeholder="e.g. Yusuf" maxlength="40" value="${esc(S.name)}"></div>
+  <p class="note" style="margin-top:14px">Some rulings differ for men and women. Who is travelling?</p>
+  <div class="choose"><button class="pri" data-g="m">I’m a brother</button><button class="pri" data-g="f">I’m a sister</button></div></div>${heroSVG}</section>
+  <div class="wrap"><p class="note" style="padding:18px 0 40px">The game follows the majority position. Where the madhabs differ, it is marked <span class="differ">Scholars differ</span>. It is a learning aid, not a fatwa: confirm the details with a qualified teacher.</p></div>`;
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{S.g=b.dataset.g;S.name=document.getElementById('nm').value.trim();save();ST=stages();renderMap()});
+  header();return;
+ }
+ ST=stages();
+ const done=ST.every((_,i)=>S.stars[i]);
+ const nextI=ST.findIndex((_,i)=>!S.stars[i]);
+ app.innerHTML=`<section class="hero"><div class="copy"><h1>${done?'Umrah complete, mabrur in sha’ Allah':'Your journey to the Kaaba'}</h1><p>${done?'You finished all ten stages. Replay any stage to earn more stars, or open your certificate.':'Finish each stage to unlock the next one. Mistakes cost stars, and every answer comes with an explanation.'}</p>
+ <div class="choose">${done?'<button class="pri" id="cert">View certificate</button>':`<button class="pri" id="go">${nextI>0?'Continue':'Start'}: ${esc(ST[nextI].t)}</button>`}<button id="sw">Switch to ${S.g==='m'?'sister':'brother'} rules</button><button id="rs">Reset progress</button></div></div>${heroSVG}</section>
+ <div class="wrap route"><h2>The route</h2><p class="note">From home to the Miqat, to the Haram, and back home.</p>
+ <ol class="nodes">${ST.map((s,i)=>{const st=S.stars[i]||0,open=i===0||S.stars[i-1];return `<li class="${st?'done':''} ${i===nextI?'next':''}"><button data-i="${i}" ${open?'':'disabled'}><span class="n">${i+1}</span><span class="t">${esc(s.t)}</span><span class="p">${esc(s.p)}</span><span class="s" aria-label="${st} of 3 stars">${open?starStr(st):'Locked'}</span></button></li>`}).join('')}</ol></div>`;
+ app.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>openStage(+b.dataset.i));
+ const go=document.getElementById('go');if(go)go.onclick=()=>openStage(nextI);
+ const c=document.getElementById('cert');if(c)c.onclick=renderCert;
+ document.getElementById('sw').onclick=()=>{S.g=S.g==='m'?'f':'m';save();renderMap()};
+ const rs=document.getElementById('rs');rs.onclick=()=>{if(rs.dataset.k){S={g:null,name:'',stars:{}};save();renderMap()}else{rs.dataset.k=1;rs.textContent='Tap again to erase all stars'}};
+ header();window.scrollTo(0,0);
+}
+
+function openStage(i){ST=stages();run={i,step:0,m:0};renderStage();window.scrollTo(0,0)}
+
+function duaHTML(k){const d=D[k];return `<div class="dua"><h4>${d.h}</h4><div class="ar" lang="ar">${d.ar}</div><div class="tr">${d.tr}</div><div class="en">${d.en}</div></div>`}
+
+function renderStage(){
+ header();
+ const s=ST[run.i],n=s.tasks.length;
+ const pct=Math.round(run.step/(n+1)*100);
+ let body='';
+ if(run.step===0){
+  body=`<div class="learn"><div><ul>${s.learn.map(l=>Array.isArray(l)?`<li>${l[0]} <span class="differ">Scholars differ</span></li>`:`<li>${l}</li>`).join('')}</ul></div><div>${s.duas.length?s.duas.map(duaHTML).join(''):'<div class="dua"><h4>No set dua for this step</h4><div class="en">Make dua in your own words. This is one of the most emotional moments of the journey.</div></div>'}</div></div>
+  <div class="act"><button class="pri" id="begin">Start the challenge</button></div>`;
+ } else body=`<div class="task" id="task"></div>`;
+ app.innerHTML=`<section class="wrap stage"><div class="crumb">Stage ${run.i+1} of 10 · ${esc(s.p)}</div><h2>${esc(s.t)}</h2><div class="bar"><i style="width:${pct}%"></i></div>${body}</section>`;
+ if(run.step===0){document.getElementById('begin').onclick=()=>{run.step=1;renderStage()};return}
+ const t=s.tasks[run.step-1],box=document.getElementById('task');
+ const next=()=>{if(run.step<n){run.step++;renderStage();box.scrollIntoView?.({block:'nearest'})}else finish()};
+ ({quiz:quizT,pick:pickT,order:orderT,tawaf:tawafT,sai:saiT})[t.type](box,t,next);
+}
+
+function quiz(box,t,done,label){
+ const order=shuffle(t.o.map((x,i)=>i));
+ box.innerHTML=`${label?`<div class="crumb">${label}</div>`:''}<h3>${t.q}</h3><div class="opts">${order.map(i=>`<button data-o="${i}">${t.o[i]}</button>`).join('')}</div><div id="qy"></div>`;
+ box.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+  const ok=+b.dataset.o===t.a;if(!ok)run.m++;
+  box.querySelectorAll('[data-o]').forEach(x=>{x.disabled=true;if(+x.dataset.o===t.a)x.classList.add('right')});
+  if(!ok)b.classList.add('wrong');
+  box.querySelector('#qy').innerHTML=`<div class="why"><b>${ok?'Correct.':'Not quite.'}</b> ${t.why}</div><div class="act"><button class="pri" id="qn">Continue</button></div>`;
+  const qn=box.querySelector('#qn');qn.focus();qn.onclick=done;
+ });
+}
+const quizT=(box,t,next)=>quiz(box,t,next);
+
+function pickT(box,t,next){
+ const items=shuffle(t.items);
+ box.innerHTML=`<h3>${t.q}</h3><div class="chips">${items.map((it,i)=>`<button data-k="${i}" aria-pressed="false">${it[0]}</button>`).join('')}</div><div class="act"><button class="pri" id="chk">Check</button></div><div id="py"></div>`;
+ box.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const on=b.classList.toggle('on');b.setAttribute('aria-pressed',on)});
+ box.querySelector('#chk').onclick=e=>{
+  e.target.remove();let wrong=0;
+  const notes=items.map((it,i)=>{const b=box.querySelector(`[data-k="${i}"]`);b.disabled=true;const sel=b.classList.contains('on'),good=sel===!!it[1];if(!good)wrong++;b.classList.add(good?'right':'wrong');return good?'':`<li><b>${it[0]}</b>: ${it[2]}</li>`}).filter(Boolean);
+  run.m+=Math.min(wrong,3);
+  box.querySelector('#py').innerHTML=`<div class="why">${wrong?`<b>${wrong} to fix:</b><ul>${notes.join('')}</ul>`:'<b>Perfect.</b> Every choice was right.'}</div><div class="act"><button class="pri" id="pn">Continue</button></div>`;
+  box.querySelector('#pn').onclick=next;
+ };
+}
+
+function orderT(box,t,next){
+ let k=0;const items=shuffle(t.items.map((x,i)=>i));
+ const draw=()=>{
+  box.innerHTML=`<h3>${t.q}</h3><p class="note">Tap the steps in order.</p><ol class="built">${t.items.slice(0,k).map(x=>`<li>${x}</li>`).join('')}</ol><div class="chips">${items.filter(i=>i>=k).map(i=>`<button data-x="${i}">${t.items[i]}</button>`).join('')}</div><div id="oy"></div>`;
+  box.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{
+   if(+b.dataset.x===k){k++;if(k===t.items.length){draw();box.querySelector('#oy').innerHTML='<div class="why"><b>Well done.</b> That is the correct order.</div><div class="act"><button class="pri" id="on">Continue</button></div>';box.querySelector('#on').onclick=next}else draw()}
+   else{run.m++;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake','wrong');setTimeout(()=>b.classList.remove('wrong'),600)}
+  });
+ };draw();
+}
+
+function tawafT(box,t,next){
+ const R=118,C=150;let lap=0,ang=0;
+ const ev=[
+ {q:'Where do you start, and which way do you walk?',o:['From the Black Stone corner, anticlockwise with the Kaaba on your left','From the door, clockwise','From anywhere, in any direction'],a:0,why:'Tawaf starts at the Black Stone corner (green light) and goes anticlockwise.'},
+ G({q:'Lap 1 done. How should a man walk in the first three laps?',o:['Brisk, short steps (ramal), right shoulder uncovered','Slow, with both shoulders covered','Running as fast as possible'],a:0,why:'Ramal in the first three laps, and idtiba‘ for the whole tawaf, both where possible.'},{q:'Lap 1 done. How does a woman walk in tawaf?',o:['Ramal (brisk short steps) in the first three laps','Normal pace, fully covered','Running between the corners'],a:1,why:'Ramal and idtiba‘ are for men only.'}),
+ {q:'Lap 2 done. You reach the Black Stone and the crowd is huge. What do you do?',o:['Push through to kiss it','Face it, raise your right hand towards it, say “Bismillāh, Allāhu akbar” and keep walking','Ignore it and keep walking'],a:1,why:'Pointing towards it is the Sunnah when it can’t be touched. Pushing people harms them.'},
+ {q:'Lap 3. You are at the Yemeni corner. What is the Sunnah?',o:['Kiss it','Point at it and say takbir','Touch it with your right hand if easy, otherwise walk past'],a:2,why:'The Yemeni corner is touched, not kissed or pointed at.'},
+ {q:'Lap 4. The crowd pushes you towards the gap into Hijr Isma‘il. What do you do?',o:['Go through it, since it is a shortcut','Stay outside it: it is part of the Kaaba, and a lap through it does not count','It does not matter'],a:1,why:'Hijr Isma‘il is part of the Kaaba, so your tawaf must go around it.'},
+ {q:'Lap 5? You suddenly can’t remember whether that was lap 5 or 6.',o:['Count the higher number, 6','Take the lower number, 5, and carry on','Start the whole tawaf again'],a:1,why:'With a doubt, go with what you are sure of: the lower number.'},
+ {q:'Lap 6. You lose your wudu. What now?',o:['Carry on, it doesn’t matter','Renew your wudu, come back and continue','Your Umrah is cancelled'],a:1,why:'Wudu is needed for tawaf. Most scholars say continue from where you stopped; some say restart that lap or the tawaf. Ask your teacher.'},
+ {q:'Seven laps complete. What comes next?',o:[G('Cover your right shoulder, then pray two rak‘ah behind Maqam Ibrahim','Pray two rak‘ah behind Maqam Ibrahim'),'Go straight to the hotel','Cut your hair'],a:0,why:'After tawaf: two rak‘ah at the Maqam (or anywhere in the mosque), Zamzam, then sa‘i.'}];
+ box.innerHTML=`<h3>Walk the tawaf</h3><div class="sim"><svg viewBox="0 0 300 300" role="img" aria-label="Top view of the Kaaba with your position on the tawaf circuit">
+ <circle cx="150" cy="150" r="142" fill="var(--bg)" stroke="var(--line)"/>
+ <circle cx="150" cy="150" r="${R}" fill="none" stroke="var(--gold)" stroke-dasharray="4 6"/>
+ <line x1="190" y1="150" x2="292" y2="150" stroke="#2fa866" stroke-width="3"/>
+ <path d="M150 112 A27 27 0 0 0 112 150" fill="none" stroke="var(--ink)" stroke-width="3"/>
+ <polygon points="150,108 192,150 150,192 108,150" fill="#141518" stroke="#c9a24a" stroke-width="3"/>
+ <circle cx="186" cy="114" r="6" fill="#c9a24a"/>
+ <circle cx="192" cy="150" r="4" fill="#2fa866"/>
+ <text x="214" y="143" font-size="10" fill="var(--ink)">Black Stone</text>
+ <text x="150" y="208" font-size="10" text-anchor="middle" fill="var(--ink)">Yemeni corner</text>
+ <text x="98" y="106" font-size="10" text-anchor="middle" fill="var(--ink)">Hijr Isma‘il</text>
+ <text x="200" y="104" font-size="10" fill="var(--ink)">Maqam Ibrahim</text>
+ <g id="pp"><circle r="9" fill="#fff" stroke="var(--ink)" stroke-width="2.5"/></g>
+ </svg><div class="count" id="lc">Lap 0 of 7</div></div><div id="tq"></div>`;
+ const pp=box.querySelector('#pp'),lc=box.querySelector('#lc'),tq=box.querySelector('#tq');
+ const place=a=>pp.setAttribute('transform',`translate(${C+R*Math.cos(a)} ${C+R*Math.sin(a)})`);place(0);
+ const walkBtn=()=>{tq.innerHTML=`<div class="act"><button class="pri" id="wk">Walk lap ${lap+1}</button></div><p class="note">${lap<3&&S.g==='m'?'Ramal in this lap if you can. ':''}Make any dua you like as you walk.</p>`;tq.querySelector('#wk').onclick=walk};
+ const ask=i=>{const d=document.createElement('div');tq.innerHTML='';tq.appendChild(d);quiz(d,ev[i],()=>{if(lap>=7)next();else walkBtn()})};
+ const walk=()=>{tq.innerHTML='<p class="note">Walking…</p>';const t0=performance.now(),dur=reduce?0:1600;
+  const step=now=>{const p=dur?Math.min(1,(now-t0)/dur):1;place(-p*2*Math.PI);if(p<1)requestAnimationFrame(step);else{lap++;lc.textContent=`Lap ${lap} of 7`;ask(lap)}};requestAnimationFrame(step)};
+ ask(0);
+}
+
+function saiT(box,t,next){
+ let pos=null,lap=0;
+ const X={safa:70,marwah:530};
+ box.innerHTML=`<h3>Walk the sa‘i</h3><div class="sim"><svg viewBox="0 0 600 150" role="img" aria-label="The corridor between Safa and Marwah with the green-light section in the middle">
+ <rect x="0" y="60" width="600" height="50" fill="var(--sand)"/>
+ <rect x="250" y="60" width="100" height="50" fill="#2fa866" opacity=".22"/>
+ <line x1="250" y1="50" x2="250" y2="120" stroke="#2fa866" stroke-width="4"/><line x1="350" y1="50" x2="350" y2="120" stroke="#2fa866" stroke-width="4"/>
+ <path d="M10 110 Q70 30 130 110Z" fill="var(--line)"/><path d="M470 110 Q530 36 590 110Z" fill="var(--line)"/>
+ <text x="70" y="136" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Safa</text>
+ <text x="530" y="136" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">Marwah</text>
+ <text x="300" y="40" text-anchor="middle" font-size="11" fill="var(--ink)">Green lights</text>
+ <g id="sp" transform="translate(300 88)"><circle r="10" fill="#fff" stroke="var(--ink)" stroke-width="2.5"/></g>
+ </svg><div class="count" id="sc">Lap 0 of 7</div></div><div id="sm" class="note" style="text-align:center"></div><div class="act" style="justify-content:center"><button id="bS" class="pri">Go to Safa</button><button id="bM" class="pri">Go to Marwah</button></div><div id="sq"></div>`;
+ const sp=box.querySelector('#sp'),sc=box.querySelector('#sc'),sm=box.querySelector('#sm'),sq=box.querySelector('#sq'),bS=box.querySelector('#bS'),bM=box.querySelector('#bM');
+ const ev={first:{q:'You are climbing Safa for the first time. What do you recite?',o:['“Innaṣ-Ṣafā wal-Marwata min shaʿā’irillāh… abda’u bimā bada’allāhu bih”','The talbiyah','Nothing; just start walking'],a:0,why:'This is recited only on the first approach to Safa. Then face the Kaaba and make dhikr and dua.'},
+ 1:G({q:'Lap 1 done. Between the green lights, what did you do?',o:['Walk slowly','Jog','Stop and pray'],a:1,why:'Men jog between the green lights, following Hajar’s running in the valley.'},{q:'Lap 1 done. How should a woman pass the green lights?',o:['Jog','Walk at her normal pace','Stop and wait'],a:1,why:'The jogging is for men only.'}),
+ 4:{q:'Lap 4 done. You are exhausted. Can you sit and rest?',o:['No, the sa‘i is then invalid','Yes, rest briefly, then continue','Only if you restart from Safa'],a:1,why:'A short rest is fine. Wheelchairs are also available.'},
+ 7:{q:'Lap 7 done. Where are you, and is sa‘i complete?',o:['At Marwah. Yes, seven laps are complete','At Safa. One more lap is needed','Safa to Safa was only one lap'],a:0,why:'Safa to Marwah is one lap, so the seventh ends at Marwah.'}};
+ const lock=v=>{bS.disabled=bM.disabled=v};
+ const ask=(e,after)=>{lock(true);const d=document.createElement('div');d.className='task';d.style.marginTop='14px';sq.innerHTML='';sq.appendChild(d);quiz(d,e,()=>{sq.innerHTML='';after()})};
+ const move=(to,cb)=>{const from=pos?X[pos]:300,t0=performance.now(),dur=reduce?0:1100;lock(true);
+  const st=now=>{const p=dur?Math.min(1,(now-t0)/dur):1;sp.setAttribute('transform',`translate(${from+(X[to]-from)*p} 88)`);if(p<1)requestAnimationFrame(st);else cb()};requestAnimationFrame(st)};
+ sm.textContent='Where does sa‘i begin? Tap a hill.';
+ const go=h=>{
+  if(pos===null){if(h!=='safa'){run.m++;sm.textContent='Not there. Sa‘i begins at Safa, as Allah mentions it first.';return}
+   move('safa',()=>{pos='safa';ask(ev.first,()=>{lock(false);sm.textContent='Make dua facing the Kaaba, then head to Marwah.'})});return}
+  if(h===pos){run.m++;sm.textContent=`You are already on ${pos==='safa'?'Safa':'Marwah'}. Head to the other hill.`;return}
+  move(h,()=>{pos=h;lap++;sc.textContent=`Lap ${lap} of 7`;sm.textContent=`You reached ${h==='safa'?'Safa':'Marwah'}. Face the Kaaba and make dhikr and dua.`;
+   if(ev[lap])ask(ev[lap],()=>{if(lap>=7)next();else lock(false)});else lock(false)});
+ };
+ bS.onclick=()=>go('safa');bM.onclick=()=>go('marwah');
+}
+
+function finish(){
+ const st=run.m===0?3:run.m<=2?2:1,i=run.i;
+ S.stars[i]=Math.max(S.stars[i]||0,st);save();header();
+ const last=i===ST.length-1;
+ app.innerHTML=`<section class="wrap res"><div class="crumb">Stage ${i+1} complete</div><h2 style="font-size:40px;margin:6px 0">${esc(ST[i].t)}</h2><div class="big" aria-label="${st} of 3 stars">${starStr(st)}</div><p>${run.m?`${run.m} mistake${run.m>1?'s':''}. Replay the stage any time to earn all three stars.`:'No mistakes. Masha’Allah.'}</p>
+ <div class="act" style="justify-content:center">${last?'<button class="pri" id="nx">See your certificate</button>':`<button class="pri" id="nx">Next: ${esc(ST[i+1].t)}</button>`}<button id="re">Replay</button><button id="mp">Journey map</button></div></section>`;
+ document.getElementById('nx').onclick=()=>last?renderCert():openStage(i+1);
+ document.getElementById('re').onclick=()=>openStage(i);
+ document.getElementById('mp').onclick=renderMap;
+ window.scrollTo(0,0);
+}
+
+function renderCert(){
+ run=null;header();
+ app.innerHTML=`<section class="wrap"><div class="cert"><div class="ar" lang="ar" style="text-align:center">تَقَبَّلَ اللَّهُ مِنَّا وَمِنْكُمْ</div><p class="note">May Allah accept from us and from you</p><h2>Umrah Quest complete</h2><p style="font-size:20px;margin:16px 0 4px">${S.name?esc(S.name):'This pilgrim'}</p><p>has learned every step of Umrah, from leaving home to returning.</p><div class="big">${total()} / 30 ★</div>
+ <p class="note">Core acts: Ihram · Tawaf · Sa‘i · ${G('Halq or taqsir','Taqsir')}. This game is a learning aid, not a fatwa. Confirm the details of your madhab with a qualified teacher.</p>
+ <div class="act" style="justify-content:center"><button class="pri" id="mp">Back to the journey map</button></div></div></section>`;
+ document.getElementById('mp').onclick=renderMap;window.scrollTo(0,0);
+}
+
+window.claude?.hot?.snapshot?.(()=>({S}));
+const start=d=>{if(d&&d.S&&typeof d.S==='object')S=Object.assign(S,d.S);ST=stages();renderMap()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
